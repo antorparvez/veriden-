@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  veriden-server:
+    build: ./apps/server
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://veriden:veriden@db:5432/veriden
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3000}
+      - TWILIO_SID=${TWILIO_SID:-}
+      - TWILIO_TOKEN=${TWILIO_TOKEN:-}
+      - TWILIO_PHONE=${TWILIO_PHONE:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=veriden
+      - POSTGRES_PASSWORD=veriden
+      - POSTGRES_DB=veriden
+    volumes:
+      - veriden_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veriden"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - veriden_redis:/data
+    restart: unless-stopped
+
+volumes:
+  veriden_db:
+  veriden_redis:
